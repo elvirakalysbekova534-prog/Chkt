@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Визуализация многокритериальных задач в условиях риска — Али уулу Эшполот</title>
+<style>
+  :root{
+    --navy:#1f4e79; --blue:#2e75b6; --red:#c00000; --green:#548235; --purple:#7030a0;
+    --gold:#7f6000; --bg:#f2f5f9; --card:#ffffff; --ink:#1c2733; --muted:#5b6b7c;
+    --line:#d9e2ec; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px 60px}
+
+  header{background:linear-gradient(135deg,#163a5c 0%,#1f4e79 55%,#2e75b6 100%);color:#fff;
+    padding:34px 18px 28px;margin-bottom:22px;box-shadow:0 4px 18px rgba(22,58,92,.25)}
+  header .wrap{padding-bottom:0}
+  header h1{margin:0 0 6px;font-size:clamp(20px,3vw,30px);line-height:1.25;font-weight:700}
+  header .sub{font-size:clamp(13px,1.6vw,16px);opacity:.92;margin-bottom:16px}
+  .authors{display:flex;flex-wrap:wrap;gap:10px}
+  .author-chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
+    border-radius:999px;padding:6px 16px;font-size:13.5px;backdrop-filter:blur(4px)}
+  .author-chip b{font-weight:600}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;margin-bottom:18px;box-shadow:0 1px 4px rgba(28,39,51,.05)}
+  .card h2{margin:0 0 4px;font-size:18px;color:var(--navy);display:flex;align-items:center;gap:9px}
+  .card h2 .num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
+    border-radius:8px;background:var(--navy);color:#fff;font-size:13.5px;font-weight:700;flex:none}
+  .hint{color:var(--muted);font-size:13px;margin:4px 0 14px}
+
+  /* --- Таблица ввода --- */
+  .tbl-scroll{overflow-x:auto}
+  table.grid{border-collapse:collapse;width:100%;min-width:640px}
+  table.grid th,table.grid td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+  table.grid thead th{background:#eef3fa;color:var(--navy);font-size:12.5px;line-height:1.3}
+  table.grid thead th .p-in{display:block;width:76px;margin:4px auto 0;font:600 13px/1.3 inherit;
+    text-align:center;border:1px solid #b9cde3;border-radius:7px;padding:3px 4px;background:#fff;color:var(--ink)}
+  table.grid tbody th{background:#f7fafc;text-align:left;font-weight:600;color:var(--ink);font-size:13.5px}
+  table.grid tbody th input.name-in{width:100%;min-width:150px;border:1px dashed transparent;border-radius:6px;
+    font:inherit;font-weight:600;padding:2px 4px;background:transparent;color:var(--ink)}
+  table.grid tbody th input.name-in:focus{border-color:#b9cde3;background:#fff;outline:none}
+  td input.num{width:68px;text-align:center;font:600 14px/1.3 inherit;border:1px solid #cdd8e4;
+    border-radius:8px;padding:5px 3px;background:#fff;color:var(--ink)}
+  td input.num:focus{outline:2px solid #9cc3e8;border-color:#7aa9d6}
+  td input.num.neg{color:#b42318}
+
+  .controls{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;margin-top:16px}
+  .ctrl{display:flex;flex-direction:column;gap:5px;min-width:200px}
+  .ctrl label{font-size:13px;color:var(--muted);font-weight:600}
+  .ctrl select,.ctrl input[type=number]{font:inherit;padding:7px 10px;border:1px solid #cdd8e4;
+    border-radius:9px;background:#fff;color:var(--ink);max-width:100%}
+  .alpha-row{flex:1 1 300px}
+  .alpha-row .a-line{display:flex;align-items:center;gap:10px}
+  input[type=range]{flex:1;accent-color:var(--purple);height:26px}
+  .alpha-val{font-weight:700;color:var(--purple);min-width:52px;text-align:center;font-size:16px}
+
+  /* --- Карточки выводов критериев --- */
+  .criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}
+  .crit{border-radius:12px;padding:13px 15px;border:1px solid var(--line);background:#fbfcfe;position:relative}
+  .crit .t{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
+  .crit .f{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:14.5px;color:#2a3b4d;margin-bottom:8px}
+  .crit .v{font-size:20px;font-weight:800;line-height:1.2}
+  .crit .v small{font-size:12px;font-weight:600;color:var(--muted)}
+  .crit.wald{border-left:4px solid var(--navy)} .crit.wald .t{color:var(--navy)}
+  .crit.laplace{border-left:4px solid var(--blue)} .crit.laplace .t{color:var(--blue)}
+  .crit.bayes{border-left:4px solid var(--red)} .crit.bayes .t{color:var(--red)}
+  .crit.savage{border-left:4px solid var(--gold)} .crit.savage .t{color:var(--gold)}
+  .crit.hurwicz{border-left:4px solid var(--green)} .crit.hurwicz .t{color:var(--green)}
+  .crit.comp{border-left:4px solid var(--purple)} .crit.comp .t{color:var(--purple)}
+  .crit .best-name{font-size:13px;color:var(--muted);margin-top:3px;font-weight:600}
+
+  /* --- Таблица результатов --- */
+  table.res{border-collapse:collapse;width:100%;min-width:760px}
+  table.res th,table.res td{border:1px solid var(--line);padding:8px 9px;text-align:center;font-size:13.5px}
+  table.res thead th{background:#eef3fa;color:var(--navy);font-size:12px;line-height:1.25}
+  table.res thead th .rule{display:block;font-weight:400;color:var(--muted);font-size:11px}
+  table.res tbody th{text-align:left;background:#f7fafc;white-space:nowrap}
+  table.res td{font-variant-numeric:tabular-nums}
+  table.res td.win{background:#e8f5e0;font-weight:800;color:#2f5c17;position:relative}
+  table.res td.win::after{content:"★";position:absolute;top:2px;right:4px;font-size:9px;color:#548235}
+  table.res td.neg-v{color:#b42318}
+  table.res tr.row-best th{box-shadow:inset 4px 0 0 var(--purple)}
+
+  /* --- Карта сожалений --- */
+  table.regret{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed}
+  table.regret td,table.regret th{border:2px solid #fff;padding:10px 4px;text-align:center;
+    font-weight:700;font-size:14px;color:#3b2a00;border-radius:6px}
+  table.regret th{background:#fdf3dc;color:var(--gold);font-size:12.5px;font-weight:700}
+  table.regret tbody th{background:#fbf5e4;text-align:left;padding-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* --- Визуализация --- */
+  .viz-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:900px){.viz-grid{grid-template-columns:1fr}}
+  .chart-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px 8px;background:#fbfcfe}
+  .chart-box h3{margin:0 0 2px;font-size:14.5px;color:var(--navy)}
+  .chart-box .cap{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .chart-box canvas{width:100%;display:block}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;margin:6px 2px 4px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+  .chart-box select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid #cdd8e4;border-radius:8px;margin-bottom:6px}
+
+  /* --- Вывод --- */
+  .conclusion{background:linear-gradient(135deg,#f3f8ee,#eef5f9);border:1px solid #cfe0c3;
+    border-radius:12px;padding:16px 18px;font-size:14.5px}
+  .conclusion b{color:#2f5c17}
+  .conclusion p{margin:0 0 8px}
+  .conclusion p:last-child{margin-bottom:0}
+  .warn{background:#fdecec;border:1px solid #f0c1c1;color:#8a1c1c;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-top:10px}
+
+  .btn{font:600 14px/1 inherit;padding:10px 18px;border-radius:10px;border:1px solid var(--navy);
+    background:var(--navy);color:#fff;cursor:pointer}
+  .btn:hover{background:#173d5f}
+  .btn.ghost{background:#fff;color:var(--navy)}
+  .btn.ghost:hover{background:#eef3fa}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 0 0}
+
+  @media print{
+    body{background:#fff}
+    header{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .card{break-inside:avoid;box-shadow:none}
+    .btnrow,.controls .btn{display:none}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Визуализация многокритериальных задач в условиях риска</h1>
+    <div class="sub">Интерактивная модель принятия решений: критерии Вальда, Лапласа, Байеса, Сэвиджа и Гурвица с коэффициентом склонности к риску&nbsp;α</div>
+    <div class="authors">
+      <span class="author-chip">Автор: <b>Али уулу Эшполот</b></span>
+      <span class="author-chip">Научный руководитель: <b>Толобаева Кылымкан</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- 1. ВХОДНЫЕ ДАННЫЕ -->
+  <section class="card">
+    <h2><span class="num">1</span>Входные данные задачи</h2>
+    <p class="hint">Матрица полезностей <i>a<sub>ij</sub></i> (ожидаемая прибыль, млн сом) — строки: стратегии решения, столбцы: состояния внешней среды. В шапке столбцов задаются вероятности состояний <i>p<sub>j</sub></i>. Любое значение можно изменить — расчёт и все диаграммы обновятся автоматически.</p>
+    <div class="tbl-scroll">
+      <table class="grid" id="inputTable"></table>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl">
+        <label for="preset">Типовая ситуация</label>
+        <select id="preset">
+          <option value="demo">Демонстрационная (4 стратегии × 4 состояния)</option>
+          <option value="startup">Высокорисковый стартап</option>
+          <option value="stable">Стабильный бизнес</option>
+        </select>
+      </div>
+      <div class="ctrl alpha-row">
+        <label for="alpha">Коэффициент склонности к риску α (критерий Гурвица): 0 — крайний пессимизм, 1 — крайний оптимизм</label>
+        <div class="a-line">
+          <input type="range" id="alpha" min="0" max="1" step="0.01" value="0.60">
+          <span class="alpha-val" id="alphaVal">0,60</span>
+        </div>
+      </div>
+      <div class="btnrow" style="margin:0">
+        <button class="btn ghost" id="btnReset">Сбросить</button>
+        <button class="btn" id="btnPrint">Печать / PDF</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. РЕШЕНИЯ ПО КРИТЕРИЯМ -->
+  <section class="card">
+    <h2><span class="num">2</span>Решения по критериям</h2>
+    <p class="hint">Для каждого критерия приведена расчётная оценка стратегий и выбранная оптимальная стратегия (выделена цветом).</p>
+    <div class="criteria" id="critCards"></div>
+  </section>
+
+  <!-- 3. СВОДНАЯ ТАБЛИЦА -->
+  <section class="card">
+    <h2><span class="num">3</span>Сводная таблица оценок</h2>
+    <p class="hint">Зелёным со звёздочкой ★ отмечены лучшие оценки по каждому критерию. Для критерия Сэвиджа минимизируется максимальное сожаление, для остальных — оценка максимизируется. Столбец «Компромисс» — взвешенная оценка по нормированным значениям всех критериев.</p>
+    <div class="tbl-scroll">
+      <table class="res" id="resTable"></table>
+    </div>
+  </section>
+
+  <!-- 4. МАТРИЦА СОЖАЛЕНИЙ -->
+  <section class="card">
+    <h2><span class="num">4</span>Матрица сожалений (критерий Сэвиджа)</h2>
+    <p class="hint">Сожаление <i>r<sub>ij</sub> = max<sub>i</sub> a<sub>ij</sub> − a<sub>ij</sub></i> — упущенная выгода при выборе стратегии <i>i</i>, если среда окажется в состоянии <i>j</i>. Чем насыщеннее цвет, тем больше сожаление. Оптимальна стратегия с минимальным из максимальных сожалений.</p>
+    <div class="tbl-scroll">
+      <table class="regret" id="regretTable"></table>
+    </div>
+  </section>
+
+  <!-- 5. ВИЗУАЛИЗАЦИЯ -->
+  <section class="card">
+    <h2><span class="num">5</span>Визуализация результатов</h2>
+    <div class="viz-grid">
+      <div class="chart-box">
+        <h3>Лепестковая диаграмма (радар)</h3>
+        <div class="cap">Нормированные оценки стратегий по пяти критериям (1 — лучшая среди стратегий)</div>
+        <canvas id="radar" height="360"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Профили критерия Гурвица</h3>
+        <div class="cap">Зависимость оценки H<sub>i</sub>(α) от коэффициента склонности к риску α; точка α* — смена лидера</div>
+        <canvas id="hurwicz" height="360"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Диаграмма оценок по критериям</h3>
+        <div class="cap">Выберите критерий; красным выделена оптимальная стратегия</div>
+        <select id="critSelect"></select>
+        <canvas id="bars" height="300"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Устойчивость решения по Байесу</h3>
+        <div class="cap">Изменение ожидаемой прибыли B<sub>i</sub> при изменении вероятности состояния S1 (остальные вероятности масштабируются пропорционально)</div>
+        <canvas id="bayes" height="300"></canvas>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <!-- 6. ВЫВОД -->
+  <section class="card">
+    <h2><span class="num">6</span>Вывод и рекомендации</h2>
+    <div class="conclusion" id="conclusion"></div>
+  </section>
+
+  <footer>
+    Проектная работа «Визуализация многокритериальных задач в условиях риска» · Автор: Али уулу Эшполот · Научный руководитель: Толобаева Кылымкан
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Визуализация многокритериальных задач в условиях риска
+   Автор: Али уулу Эшполот · Научный руководитель: Толобаева Кылымкан
+   ===================================================================== */
+
+const COLORS = ["#1f4e79", "#c00000", "#548235", "#7030a0"];
+const SHORT_DEFAULT = ["A1", "A2", "A3", "A4"];
+const FULL_DEFAULT = [
+  "A1. Постепенное расширение",
+  "A2. Агрессивная экспансия",
+  "A3. Диверсификация",
+  "A4. Партнёрство / франшиза"
+];
+const STATES = ["S1", "S2", "S3", "S4"];
+const STATE_NAMES = ["S1. Рост спроса", "S2. Стабильный спрос", "S3. Спад спроса", "S4. Кризис"];
+const CRIT_KEYS = ["wald", "laplace", "bayes", "savage", "hurwicz"];
+const CRIT_TITLES = {
+  wald: "Критерий Вальда",
+  laplace: "Критерий Лапласа",
+  bayes: "Критерий Байеса",
+  savage: "Критерий Сэвиджа",
+  hurwicz: "Критерий Гурвица",
+  comp: "Компромиссное решение"
+};
+const CRIT_FORMULAS = {
+  wald: "Wᵢ = minⱼ aᵢⱼ → max",
+  laplace: "Lᵢ = (1/n)·Σⱼ aᵢⱼ → max",
+  bayes: "Bᵢ = Σⱼ pⱼ·aᵢⱼ → max",
+  savage: "Sᵢ = maxⱼ rᵢⱼ → min",
+  hurwicz: "Hᵢ = α·maxⱼ aᵢⱼ + (1−α)·minⱼ aᵢⱼ → max",
+  comp: "Cᵢ = Σₖ cₖ·xᵢₖ → max"
+};
+const CRITERIA_COSTS = [0.15, 0.15, 0.40, 0.15, 0.15]; // Вальд, Лаплас, Байес, Сэвидж, Гурвиц
+
+const PRESETS = {
+  demo: {
+    names: FULL_DEFAULT,
+    a: [[18, 14, 8, -4], [32, 16, -6, -22], [12, 13, 12, 5], [20, 15, 4, -8]],
+    p: [0.25, 0.35, 0.25, 0.15], alpha: 0.60
+  },
+  startup: {
+    names: ["A1. Минимальный продукт (MVP)", "A2. Полный запуск", "A3. Партнёрская схема", "A4. Отказ от проекта"],
+    a: [[14, 10, 6, 2], [48, 18, -12, -35], [16, 13, 9, 4], [0, 0, 0, 0]],
+    p: [0.20, 0.30, 0.30, 0.20], alpha: 0.70
+  },
+  stable: {
+    names: ["A1. Действующая модель", "A2. Расширение линейки", "A3. Выход в регион", "A4. Снижение издержек"],
+    a: [[21, 18, 15, 12], [24, 19, 12, 6], [26, 17, 9, -3], [19, 18, 16, 14]],
+    p: [0.30, 0.35, 0.20, 0.15], alpha: 0.50
+  }
+};
+
+const state = {
+  names: [],
+  a: [],
+  p: [],
+  alpha: 0.6
+};
+
+/* ---------------- Утилиты ---------------- */
+const fmt = (x, d = 2) => Number(x).toFixed(d).replace(".", ",");
+const fmtTxt = (x, d = 3) => String(x).replace(".", ",");
+const sum = arr => arr.reduce((s, v) => s + v, 0);
+const EPS = 1e-9;
+
+function argBest(vals, maximize = true) {
+  const v = maximize ? vals : vals.map(x => -x);
+  const m = Math.max(...v);
+  const out = [];
+  v.forEach((x, i) => { if (Math.abs(x - m) <= EPS * Math.max(1, Math.abs(m))) out.push(i); });
+  return out;
+}
+
+function minmaxNorm(vals) {
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 1e-12) return vals.map(() => 1);
+  return vals.map(v => (v - lo) / (hi - lo));
+}
+
+/* ---------------- Расчётное ядро ---------------- */
+function compute() {
+  const a = state.a, m = a.length, n = a[0].length;
+  const psum = sum(state.p) || 1;
+  const p = state.p.map(x => Math.max(0, x) / psum);
+
+  // Матрица сожалений
+  const regret = a.map(() => new Array(n).fill(0));
+  for (let j = 0; j < n; j++) {
+    const mx = Math.max(...a.map(row => row[j]));
+    for (let i = 0; i < m; i++) regret[i][j] = mx - a[i][j];
+  }
+
+  const scores = {
+    wald: a.map(row => Math.min(...row)),
+    laplace: a.map(row => sum(row) / n),
+    bayes: a.map(row => sum(row.map((v, j) => v * p[j]))),
+    savage: regret.map(row => Math.max(...row)),
+    hurwicz: a.map(row => state.alpha * Math.max(...row) + (1 - state.alpha) * Math.min(...row))
+  };
+
+  const best = {
+    wald: argBest(scores.wald, true),
+    laplace: argBest(scores.laplace, true),
+    bayes: argBest(scores.bayes, true),
+    savage: argBest(scores.savage, false),
+    hurwicz: argBest(scores.hurwicz, true)
+  };
+
+  // Нормированные оценки (0..1, «чем больше, тем лучше»)
+  const norm = {};
+  ["wald", "laplace", "bayes", "hurwicz"].forEach(k => { norm[k] = minmaxNorm(scores[k]); });
+  const sv = scores.savage, lo = Math.min(...sv), hi = Math.max(...sv);
+  norm.savage = (hi - lo < 1e-12) ? sv.map(() => 1) : sv.map(v => (hi - v) / (hi - lo));
+
+  // Взвешенная (компромиссная) оценка
+  const csum = sum(CRITERIA_COSTS);
+  const comp = a.map((_, i) => CRIT_KEYS.reduce((s, k, idx) => s + (CRITERIA_COSTS[idx] / csum) * norm[k][i], 0));
+  best.comp = argBest(comp, true);
+  scores.comp = comp;
+
+  // Критическое значение α смены лидера по Гурвицу
+  const mn = a.map(row => Math.min(...row));
+  const mx = a.map(row => Math.max(...row));
+  let alphaStar = null;
+  const cands = [];
+  for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) {
+    const d = (mx[i] - mn[i]) - (mx[j] - mn[j]);
+    if (Math.abs(d) < 1e-12) continue;
+    const al = (mn[j] - mn[i]) / d;
+    if (al > 0 && al < 1) {
+      const hv = mn[i] + al * (mx[i] - mn[i]);
+      let active = true;
+      for (let k = 0; k < m; k++) {
+        if (mn[k] + al * (mx[k] - mn[k]) > hv + 1e-9) { active = false; break; }
+      }
+      if (active) cands.push({ alpha: al, i, j });
+    }
+  }
+  if (cands.length) {
+    cands.sort((x, y) => Math.abs(x.alpha - 0.5) - Math.abs(y.alpha - 0.5));
+    alphaStar = cands[0];
+  }
+
+  // Устойчивость решения по Байесу: при какой вероятности S1 лидер сменится,
+  // если остальные вероятности перераспределяются ПРОПОРЦИОНАЛЬНО:
+  //   p_j(x) = p_j·(1−x)/(1−p₀),  j > 0  ⇒  B_i(x) = a_i0·x + K_i·(1−x)/(1−p₀)
+  const b = scores.bayes;
+  const bestB = best.bayes[0];
+  let bayesP1Crit = null, bayesRival = null;
+  if (p[0] < 1 - 1e-12) {
+    const K = i => sum(a[i].map((v, j) => j === 0 ? 0 : v * p[j]));
+    for (let i = 0; i < m; i++) {
+      if (i === bestB) continue;
+      const D = (K(bestB) - K(i)) / (1 - p[0]);
+      const d0 = a[i][0] - a[bestB][0];
+      if (Math.abs(D + d0) < 1e-12) continue;
+      const x = D / (D + d0);
+      if (x > p[0] + 1e-12 && x <= 1) {
+        if (bayesP1Crit === null || x < bayesP1Crit) { bayesP1Crit = x; bayesRival = i; }
+      }
+    }
+  }
+  const bayesGap = bayesP1Crit === null ? null : bayesP1Crit - p[0];
+
+  return { a, p, regret, scores, best, norm, comp, alphaStar, bayesGap, bayesP1Crit, bayesRival, m, n };
+}
+
+let R = null;
+
+/* ---------------- Построение UI ввода ---------------- */
+function buildInputs() {
+  const t = document.getElementById("inputTable");
+  let html = "<thead><tr><th style='min-width:170px'>Стратегия \\ Состояние среды</th>";
+  STATE_NAMES.forEach((s, j) => {
+    html += `<th>${s}<input class="p-in" type="number" step="0.05" min="0" max="1" data-p="${j}" value="${state.p[j]}"></th>`;
+  });
+  html += "</tr></thead><tbody>";
+  state.a.forEach((row, i) => {
+    html += `<tr><th><input class="name-in" data-name="${i}" value="${state.names[i]}" title="Название стратегии"></th>`;
+    row.forEach((v, j) => {
+      html += `<td><input class="num${v < 0 ? " neg" : ""}" type="number" step="1" data-a="${i},${j}" value="${v}"></td>`;
+    });
+    html += "</tr>";
+  });
+  html += "</tbody>";
+  t.innerHTML = html;
+
+  t.querySelectorAll("input[data-a]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const [i, j] = inp.dataset.a.split(",").map(Number);
+      const v = parseFloat(inp.value);
+      state.a[i][j] = isFinite(v) ? v : 0;
+      inp.classList.toggle("neg", state.a[i][j] < 0);
+      recalc();
+    });
+  });
+  t.querySelectorAll("input[data-p]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const j = +inp.dataset.p;
+      const v = parseFloat(inp.value);
+      state.p[j] = isFinite(v) && v >= 0 ? v : 0;
+      recalc();
+    });
+  });
+  t.querySelectorAll("input[data-name]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      state.names[+inp.dataset.name] = inp.value;
+      render();
+    });
+  });
+}
+
+function shortOf(name, i) {
+  const m = /^\s*(A\d+|[A-Za-zА-Яа-я0-9]{1,4})/.exec(name);
+  return (m ? m[1] : SHORT_DEFAULT[i]);
+}
+
+/* ---------------- Отрисовка таблиц и карточек ---------------- */
+function renderCards() {
+  const box = document.getElementById("critCards");
+  const order = ["wald", "laplace", "bayes", "savage", "hurwicz", "comp"];
+  const decimals = { wald: 2, laplace: 2, bayes: 2, savage: 2, hurwicz: 2, comp: 3 };
+  let html = "";
+  order.forEach(k => {
+    const bs = R.best[k];
+    const val = R.scores[k][bs[0]];
+    const names = bs.map(i => shortOf(state.names[i], i)).join(" = ");
+    const prefix = k === "bayes" ? "max Bᵢ =" : k === "savage" ? "min Sᵢ =" :
+                   k === "wald" ? "max Wᵢ =" : k === "laplace" ? "max Lᵢ =" :
+                   k === "hurwicz" ? "max Hᵢ =" : "max Cᵢ =";
+    html += `<div class="crit ${k}">
+      <div class="t">${CRIT_TITLES[k]}</div>
+      <div class="f">${CRIT_FORMULAS[k]}</div>
+      <div class="v">${names} <small>&nbsp;(${prefix} ${fmt(val, decimals[k])})</small></div>
+      <div class="best-name">${bs.length > 1 ? "Оценки стратегий совпали — выбор неоднозначен" : "Оптимальная стратегия: " + esc(state.names[bs[0]])}</div>
+    </div>`;
+  });
+  box.innerHTML = html;
+}
+
+function renderResultTable() {
+  const t = document.getElementById("resTable");
+  const cols = [
+    ["wald", "Вальд", "max"],
+    ["laplace", "Лаплас", "max"],
+    ["bayes", "Байес", "max"],
+    ["savage", "Сэвидж", "min"],
+    ["hurwicz", `Гурвиц (α = ${fmt(R.alpha ?? state.alpha, 2)})`, "max"],
+    ["comp", "Компромисс", "max"]
+  ];
+  let html = "<thead><tr><th>Стратегия</th>";
+  cols.forEach(([k, title, rule]) => { html += `<th>${title}<span class="rule">${rule === "min" ? "↓ минимум" : "↑ максимум"}</span></th>`; });
+  html += "</tr></thead><tbody>";
+  const rowBestWins = new Array(state.a.length).fill(0);
+  cols.forEach(([k]) => R.best[k].forEach(i => rowBestWins[i]++));
+
+  state.a.forEach((row, i) => {
+    html += `<tr class="${rowBestWins[i] >= 2 ? "row-best" : ""}"><th>${esc(state.names[i])}</th>`;
+    cols.forEach(([k]) => {
+      const v = R.scores[k][i];
+      const win = R.best[k].includes(i);
+      const dec = k === "comp" ? 3 : 2;
+      html += `<td class="${win ? "win" : ""}${v < 0 && k !== "savage" ? " neg-v" : ""}">${fmt(v, dec)}</td>`;
+    });
+    html += "</tr>";
+  });
+  html += "</tbody>";
+  t.innerHTML = html;
+}
+
+function renderRegret() {
+  const t = document.getElementById("regretTable");
+  const maxR = Math.max(...R.regret.flat());
+  let html = "<thead><tr><th style='width:26%'>Стратегия</th>";
+  STATE_NAMES.forEach(s => { html += `<th>${s}</th>`; });
+  html += "<th>max сожаление</th></tr></thead><tbody>";
+  R.regret.forEach((row, i) => {
+    html += `<tr><th title="${esc(state.names[i])}">${esc(state.names[i])}</th>`;
+    row.forEach(v => {
+      const t01 = maxR > 0 ? v / maxR : 0;
+      const alpha = 0.10 + 0.75 * t01;
+      const color = `rgba(192, 90, 0, ${alpha.toFixed(2)})`;
+      const txtCol = t01 > 0.55 ? "#ffffff" : "#3b2a00";
+      html += `<td style="background:${color};color:${txtCol}">${fmt(v, 1)}</td>`;
+    });
+    const sv = R.scores.savage[i];
+    const win = R.best.savage.includes(i);
+    html += `<td style="background:${win ? "#e8f5e0" : "#fdf3dc"};color:${win ? "#2f5c17" : "#7f6000"}">${fmt(sv, 1)}${win ? " ★" : ""}</td></tr>`;
+  });
+  html += "</tbody>";
+  t.innerHTML = html;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ---------------- Вывод ---------------- */
+function renderConclusion() {
+  const box = document.getElementById("conclusion");
+  const m = R.m;
+  const short = state.names.map((n, i) => shortOf(n, i));
+  const winners = {};
+  ["wald", "laplace", "bayes", "savage", "hurwicz", "comp"].forEach(k => {
+    R.best[k].forEach(i => { winners[i] = (winners[i] || 0) + 1; });
+  });
+  const maxWins = Math.max(...Object.values(winners));
+  const leaders = Object.keys(winners).filter(i => winners[i] === maxWins).map(Number);
+
+  const wBest = R.best.wald.map(i => short[i]).join(" = ");
+  const lBest = R.best.laplace.map(i => short[i]).join(" = ");
+  const bBest = R.best.bayes.map(i => short[i]).join(" = ");
+  const sBest = R.best.savage.map(i => short[i]).join(" = ");
+  const hBest = R.best.hurwicz.map(i => short[i]).join(" = ");
+  const cBest = R.best.comp.map(i => short[i]).join(" = ");
+
+  let html = "";
+  html += `<p><b>По критерию Вальда</b> (крайний пессимизм: для каждой стратегии берётся наихудший результат minⱼ aᵢⱼ, затем выбирается максимум) оптимальна стратегия <b>${wBest}</b> с гарантированным результатом ${fmt(Math.max(...R.scores.wald), 2)} млн сом. Критерий защищает от катастрофических потерь, но не учитывает вероятности состояний среды.</p>`;
+  html += `<p><b>По критерию Лапласа</b> (принцип недостаточного основания: все состояния среды считаются равновероятными, Lᵢ = (1/n)·Σⱼ aᵢⱼ) лучшей является <b>${lBest}</b> со средней оценкой ${fmt(Math.max(...R.scores.laplace), 2)} млн сом.</p>`;
+  html += `<p><b>По критерию Байеса</b> (максимум ожидаемой полезности с учётом заданных вероятностей pⱼ) оптимальна <b>${bBest}</b> с ожидаемой прибылью ${fmt(Math.max(...R.scores.bayes), 2)} млн сом. Это основной критерий в условиях риска, поскольку он использует всю вероятностную информацию о состоянии среды.</p>`;
+  html += `<p><b>По критерию Сэвиджа</b> (минимакс сожаления: минимизируется максимальная упущенная выгода rᵢⱼ = maxᵢ aᵢⱼ − aᵢⱼ) рекомендуется <b>${sBest}</b>: её максимальное сожаление составляет ${fmt(Math.min(...R.scores.savage), 2)} млн сом — наименьшее среди стратегий.</p>`;
+  html += `<p><b>По критерию Гурвица</b> при α = ${fmt(state.alpha, 2)} (${state.alpha > 0.5 ? "склонность к риску выражена" : state.alpha < 0.5 ? "преобладает осторожность" : "нейтральное отношение к риску"}) оптимальна <b>${hBest}</b> с оценкой ${fmt(Math.max(...R.scores.hurwicz), 2)} млн сом. `;
+  if (R.alphaStar) {
+    const [_, i, j] = [0, R.alphaStar.i, R.alphaStar.j];
+    html += `Критическое значение коэффициента — <b>α* ≈ ${fmt(R.alphaStar.alpha, 3)}</b>: при α < α* лидером становится ${short[i]}, при α > α* — ${short[j]}. Поскольку принятое α = ${fmt(state.alpha, 2)} ${state.alpha > R.alphaStar.alpha ? "расположено правее" : "расположено левее"} α*, выбор ${hBest} объясняется ${state.alpha > R.alphaStar.alpha ? "склонностью лица, принимающего решение, к риску" : "осторожным отношением к риску"}.`;
+  } else {
+    html += `В диапазоне α ∈ [0; 1] смены лидирующей стратегии не происходит — выбор ${hBest} устойчив при любом отношении к риску.`;
+  }
+  html += `</p>`;
+
+  html += `<p><b>Компромиссное (взвешенное) решение.</b> После приведения всех оценок к единой шкале [0; 1] и свёртки с весами критериев (Байес — 0,40, остальные — по 0,15) максимальную итоговую оценку ${fmt(Math.max(...R.comp), 3)} получила стратегия <b>${cBest}</b>.</p>`;
+
+  let agree = "";
+  if (leaders.length === 1) {
+    agree = `Наиболее часто оптимальной по совокупности критериев оказывается стратегия <b>${esc(state.names[leaders[0]])}</b> (первое место по ${maxWins} из 6 критериальных оценок).`;
+  } else {
+    agree = `Единого лидера нет: по разным критериям оптимальны ${leaders.map(i => esc(state.names[i])).join(" и ")} (по ${maxWins} первых мест). Это отражает объективное противоречие между осторожностью и стремлением к высокой отдаче, поэтому окончательный выбор рекомендуется делать по критерию Байеса с проверкой устойчивости.`;
+  }
+  html += `<p>${agree}</p>`;
+
+  if (R.bayesP1Crit !== null && R.bayesRival !== null) {
+    html += `<div class="warn"><b>Анализ устойчивости.</b> Решение по Байесу (${bBest}) сохраняется, пока вероятность состояния S1 не превысит ${fmt(R.bayesP1Crit, 3)} (остальные вероятности при этом перераспределяются пропорционально). При большем значении лидером становится ${short[R.bayesRival]}. Запас устойчивости по вероятности S1 составляет ${fmt(R.bayesGap, 3)} — ${R.bayesGap >= 0.1 ? "решение достаточно устойчиво к ошибкам экспертной оценки вероятностей" : "решение чувствительно к точности задания вероятностей: требуется дополнительное уточнение экспертных оценок"}. На графике «Устойчивость решения по Байесу» видно, как меняется лидер при росте p₁.</div>`;
+  }
+  box.innerHTML = html;
+}
+
+/* ---------------- Графики (canvas) ---------------- */
+function prepCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 500;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(hCss * dpr);
+  cv.style.height = hCss + "px";
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, hCss);
+  return { ctx, w, h: hCss };
+}
+
+function shortNames() {
+  return state.names.map((n, i) => shortOf(n, i));
+}
+
+/* Радар */
+function drawRadar() {
+  const cv = document.getElementById("radar");
+  const { ctx, w, h } = prepCanvas(cv, 360);
+  const cx = w / 2, cy = h / 2 + 6;
+  const rad = Math.min(w, h) / 2 - 62;
+  const keys = ["wald", "laplace", "bayes", "savage", "hurwicz"];
+  const labels = ["Вальд", "Лаплас", "Байес", "Сэвидж", "Гурвиц"];
+  const n = keys.length;
+
+  // Сетка
+  ctx.strokeStyle = "#d5dee8"; ctx.lineWidth = 1;
+  for (let ring = 1; ring <= 5; ring++) {
+    ctx.beginPath();
+    for (let k = 0; k <= n; k++) {
+      const ang = -Math.PI / 2 + (k % n) * 2 * Math.PI / n;
+      const rr = rad * ring / 5;
+      const x = cx + rr * Math.cos(ang), y = cy + rr * Math.sin(ang);
+      k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#8a9aab"; ctx.font = "10px 'Segoe UI',sans-serif"; ctx.textAlign = "center";
+  for (let ring = 1; ring <= 5; ring++) {
+    ctx.fillText(fmt(ring / 5, 1), cx + 3, cy - rad * ring / 5 - 3);
+  }
+  // Оси
+  for (let k = 0; k < n; k++) {
+    const ang = -Math.PI / 2 + k * 2 * Math.PI / n;
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + rad * Math.cos(ang), cy + rad * Math.sin(ang));
+    ctx.strokeStyle = "#c3cfdb"; ctx.stroke();
+  }
+  // Подписи осей
+  ctx.fillStyle = "#1f4e79"; ctx.font = "600 12px 'Segoe UI',sans-serif";
+  for (let k = 0; k < n; k++) {
+    const ang = -Math.PI / 2 + k * 2 * Math.PI / n;
+    const lx = cx + (rad + 24) * Math.cos(ang), ly = cy + (rad + 18) * Math.sin(ang);
+    ctx.fillText(labels[k], lx, ly + 4);
+  }
+  // Линии стратегий
+  const sh = shortNames();
+  state.a.forEach((_, i) => {
+    ctx.beginPath();
+    for (let k = 0; k <= n; k++) {
+      const ang = -Math.PI / 2 + (k % n) * 2 * Math.PI / n;
+      const v = R.norm[keys[k % n]][i];
+      const rr = rad * v;
+      const x = cx + rr * Math.cos(ang), y = cy + rr * Math.sin(ang);
+      k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = COLORS[i] + "22"; ctx.fill();
+    ctx.strokeStyle = COLORS[i]; ctx.lineWidth = 2.4; ctx.stroke();
+    // точки
+    for (let k = 0; k < n; k++) {
+      const ang = -Math.PI / 2 + k * 2 * Math.PI / n;
+      const rr = rad * R.norm[keys[k]][i];
+      ctx.beginPath();
+      ctx.arc(cx + rr * Math.cos(ang), cy + rr * Math.sin(ang), 3.4, 0, 2 * Math.PI);
+      ctx.fillStyle = COLORS[i]; ctx.fill();
+    }
+  });
+  drawChartLegend();
+}
+
+function drawChartLegend() {
+  const sh = shortNames();
+  const el = document.getElementById("legend");
+  el.innerHTML = state.a.map((_, i) =>
+    `<span><i style="background:${COLORS[i]}"></i>${esc(sh[i])} — ${esc(state.names[i].replace(/^A\d+\.\s*/, ""))}</span>`
+  ).join("");
+}
+
+/* Профили Гурвица */
+function drawHurwicz() {
+  const cv = document.getElementById("hurwicz");
+  const { ctx, w, h } = prepCanvas(cv, 360);
+  const padL = 48, padR = 14, padT = 16, padB = 34;
+  const pw = w - padL - padR, ph = h - padT - padB;
+
+  const samples = 101;
+  const curves = state.a.map(() => []);
+  let lo = Infinity, hi = -Infinity;
+  for (let s = 0; s < samples; s++) {
+    const al = s / (samples - 1);
+    state.a.forEach((row, i) => {
+      const v = al * Math.max(...row) + (1 - al) * Math.min(...row);
+      curves[i].push(v);
+      if (v < lo) lo = v; if (v > hi) hi = v;
+    });
+  }
+  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const X = al => padL + al * pw;
+  const Y = v => padT + (hi - v) / (hi - lo) * ph;
+
+  // Сетка
+  ctx.strokeStyle = "#e3e9f0"; ctx.fillStyle = "#7a8a9a"; ctx.font = "10.5px 'Segoe UI',sans-serif";
+  ctx.lineWidth = 1;
+  const ticksY = 5;
+  for (let t = 0; t <= ticksY; t++) {
+    const v = lo + (hi - lo) * t / ticksY;
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillText(fmt(v, 1), padL - 6, y + 3.5);
+  }
+  for (let t = 0; t <= 5; t++) {
+    const al = t / 5;
+    const x = X(al);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+    ctx.textAlign = "center"; ctx.fillText(fmt(al, 1), x, h - padB + 16);
+  }
+  // Ноль
+  if (lo < 0 && hi > 0) {
+    ctx.strokeStyle = "#9aa8b7"; ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(padL + pw, Y(0)); ctx.stroke();
+  }
+  ctx.fillStyle = "#5b6b7c"; ctx.font = "11px 'Segoe UI',sans-serif";
+  ctx.textAlign = "center"; ctx.fillText("α — коэффициент склонности к риску", padL + pw / 2, h - 4);
+
+  // Кривые
+  state.a.forEach((_, i) => {
+    ctx.beginPath();
+    curves[i].forEach((v, s) => {
+      const x = X(s / (samples - 1)), y = Y(v);
+      s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = COLORS[i]; ctx.lineWidth = 2.6; ctx.stroke();
+  });
+
+  // Текущее α
+  const xa = X(state.alpha);
+  ctx.strokeStyle = "#5b6b7c"; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(xa, padT); ctx.lineTo(xa, padT + ph); ctx.stroke();
+  ctx.setLineDash([]);
+  state.a.forEach((row, i) => {
+    const v = state.alpha * Math.max(...row) + (1 - state.alpha) * Math.min(...row);
+    ctx.beginPath(); ctx.arc(xa, Y(v), 4.2, 0, 2 * Math.PI);
+    ctx.fillStyle = COLORS[i]; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+
+  // Критическая точка α*
+  if (R.alphaStar) {
+    const xs = X(R.alphaStar.alpha);
+    const row = state.a[R.alphaStar.i];
+    const hval = R.alphaStar.alpha * Math.max(...row) + (1 - R.alphaStar.alpha) * Math.min(...row);
+    ctx.strokeStyle = "#7f6000"; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(xs, padT); ctx.lineTo(xs, padT + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(xs, Y(hval), 5.5, 0, 2 * Math.PI);
+    ctx.fillStyle = "#7f6000"; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+
+    const sh = shortNames();
+    const txt = `α* ≈ ${fmt(R.alphaStar.alpha, 3)}: ${sh[R.alphaStar.i]} → ${sh[R.alphaStar.j]}`;
+    ctx.font = "600 11px 'Segoe UI',sans-serif";
+    const tw = ctx.measureText(txt).width;
+    let tx = xs + 8, ty = padT + 14;
+    if (tx + tw + 10 > padL + pw) { tx = xs - tw - 14; }
+    ctx.fillStyle = "rgba(255,251,235,.92)";
+    ctx.strokeStyle = "#e0cf9a"; ctx.lineWidth = 1;
+    roundRect(ctx, tx - 6, ty - 12, tw + 12, 20, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#7f6000"; ctx.textAlign = "left";
+    ctx.fillText(txt, tx, ty + 2);
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* Столбчатая диаграмма */
+function drawBars() {
+  const cv = document.getElementById("bars");
+  const { ctx, w, h } = prepCanvas(cv, 300);
+  const key = document.getElementById("critSelect").value;
+  const vals = R.scores[key];
+  const best = R.best[key];
+  const padL = 46, padR = 12, padT = 14, padB = 28;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const m = vals.length;
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  if (hi - lo < 1e-9) hi = lo + 1;
+  const pad = (hi - lo) * 0.12; hi += pad; if (lo < 0) lo -= pad * 0.4;
+  const Y = v => padT + (hi - v) / (hi - lo) * ph;
+
+  ctx.strokeStyle = "#e3e9f0"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#7a8a9a"; ctx.font = "10.5px 'Segoe UI',sans-serif";
+  for (let t = 0; t <= 4; t++) {
+    const v = lo + (hi - lo) * t / 4, y = Y(v);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillText(fmt(v, 1), padL - 6, y + 3.5);
+  }
+  ctx.strokeStyle = "#94a3b3"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(padL + pw, Y(0)); ctx.stroke();
+
+  const slot = pw / m, bw = Math.min(56, slot * 0.58);
+  const sh = shortNames();
+  vals.forEach((v, i) => {
+    const cx = padL + slot * i + slot / 2;
+    const y0 = Y(0), y1 = Y(v);
+    const top = Math.min(y0, y1), bh = Math.max(2, Math.abs(y1 - y0));
+    ctx.fillStyle = best.includes(i) ? "#c00000" : "#9dc3e6";
+    roundRect(ctx, cx - bw / 2, top, bw, bh, Math.min(6, bh / 2)); ctx.fill();
+    ctx.fillStyle = best.includes(i) ? "#8f0000" : "#3f5b75";
+    ctx.font = "600 11.5px 'Segoe UI',sans-serif"; ctx.textAlign = "center";
+    const lbl = fmt(v, 2);
+    ctx.fillText(lbl + (best.includes(i) ? " ★" : ""), cx, v >= 0 ? top - 5 : top + bh + 13);
+    ctx.fillStyle = "#33475b"; ctx.font = "600 12px 'Segoe UI',sans-serif";
+    ctx.fillText(sh[i], cx, h - padB + 16);
+  });
+}
+
+/* Устойчивость по Байесу */
+function drawBayes() {
+  const cv = document.getElementById("bayes");
+  const { ctx, w, h } = prepCanvas(cv, 300);
+  if (R.bayesGap === null) {
+    ctx.fillStyle = "#5b6b7c"; ctx.font = "13px 'Segoe UI',sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Ожидаемая прибыль одной из стратегий строго доминирует —", w / 2, h / 2 - 8);
+    ctx.fillText("решение по Байесу не меняется при любых вероятностях.", w / 2, h / 2 + 12);
+    return;
+  }
+  const padL = 46, padR = 14, padT = 22, padB = 32;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const psum = sum(state.p) || 1;
+  const base = state.p.map(x => Math.max(0, x) / psum);
+  const m = R.m;
+  let p1min = 0;
+  let p1max = Math.min(1, Math.max(base[0] + Math.max(3 * R.bayesGap, 0.30), R.bayesP1Crit + 0.18));
+  const samples = 96;
+  const curves = state.a.map(() => []);
+  const leaders = [];
+  let lo = Infinity, hi = -Infinity;
+  for (let s = 0; s < samples; s++) {
+    const p1 = p1min + (p1max - p1min) * s / (samples - 1);
+    const scale = (1 - p1) / (1 - base[0] || 1);
+    const p = base.map((v, j) => j === 0 ? p1 : v * scale);
+    const vals = state.a.map(row => sum(row.map((x, j) => x * p[j])));
+    leaders.push(argBest(vals, true));
+    vals.forEach((v, i) => {
+      curves[i].push(v);
+      if (v < lo) lo = v; if (v > hi) hi = v;
+    });
+  }
+  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.10; lo -= pad; hi += pad;
+  const X = p1 => padL + (p1 - p1min) / (p1max - p1min) * pw;
+  const Y = v => padT + (hi - v) / (hi - lo) * ph;
+
+  ctx.strokeStyle = "#e3e9f0"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#7a8a9a"; ctx.font = "10.5px 'Segoe UI',sans-serif";
+  for (let t = 0; t <= 4; t++) {
+    const v = lo + (hi - lo) * t / 4, y = Y(v);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillText(fmt(v, 1), padL - 6, y + 3.5);
+  }
+  for (let t = 0; t <= 5; t++) {
+    const p1 = p1min + (p1max - p1min) * t / 5, x = X(p1);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+    ctx.textAlign = "center"; ctx.fillText(fmt(p1, 2), x, h - padB + 15);
+  }
+  ctx.fillStyle = "#5b6b7c"; ctx.font = "11px 'Segoe UI',sans-serif";
+  ctx.textAlign = "center"; ctx.fillText("вероятность состояния S1 (p₁)", padL + pw / 2, h - 4);
+
+  state.a.forEach((_, i) => {
+    ctx.beginPath();
+    curves[i].forEach((v, s) => {
+      const p1 = p1min + (p1max - p1min) * s / (samples - 1);
+      const x = X(p1), y = Y(v);
+      s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = COLORS[i]; ctx.lineWidth = 2.5; ctx.stroke();
+  });
+
+  // Метки лидеров по участкам (короной отмечен лидирующий участок кривой)
+  const sh = shortNames();
+  for (let s = 1; s < samples; s++) {
+    if (String(leaders[s]) !== String(leaders[s - 1])) {
+      const p1s = p1min + (p1max - p1min) * (s - 0.5) / (samples - 1);
+      const xs = X(p1s);
+      ctx.strokeStyle = "#7f6000"; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.moveTo(xs, padT); ctx.lineTo(xs, padT + ph); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  // Пишем имя лидера над его кривой в середине каждого участка
+  let segStart = 0;
+  for (let s = 1; s <= samples; s++) {
+    if (s === samples || String(leaders[s]) !== String(leaders[segStart])) {
+      const mid = Math.floor((segStart + s - 1) / 2);
+      const p1m = p1min + (p1max - p1min) * mid / (samples - 1);
+      const li = leaders[segStart][0];
+      const yv = Y(curves[li][mid]);
+      if (s - segStart > 4) {
+        ctx.font = "700 11px 'Segoe UI',sans-serif"; ctx.textAlign = "center";
+        const label = "★ " + sh[li];
+        const tw = ctx.measureText(label).width;
+        const lx = Math.min(padL + pw - tw / 2 - 2, Math.max(padL + tw / 2 + 2, X(p1m)));
+        ctx.fillStyle = "rgba(255,255,255,.85)";
+        roundRect(ctx, lx - tw / 2 - 5, yv - 26, tw + 10, 17, 5); ctx.fill();
+        ctx.fillStyle = COLORS[li]; ctx.fillText(label, lx, yv - 13);
+      }
+      segStart = s;
+    }
+  }
+
+  // Текущая p1
+  const xb = X(base[0]);
+  ctx.strokeStyle = "#5b6b7c"; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(xb, padT); ctx.lineTo(xb, padT + ph); ctx.stroke();
+  ctx.setLineDash([]);
+  state.a.forEach((row, i) => {
+    const v = sum(row.map((x, j) => x * base[j]));
+    ctx.beginPath(); ctx.arc(xb, Y(v), 4, 0, 2 * Math.PI);
+    ctx.fillStyle = COLORS[i]; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+
+  // Критическая вероятность смены текущего лидера
+  const crit = R.bayesP1Crit;
+  if (crit !== null && crit <= p1max) {
+    const xc = X(crit);
+    ctx.strokeStyle = "#7f6000"; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(xc, padT); ctx.lineTo(xc, padT + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    const bval = Math.max(...state.a.map(row => sum(row.map((x, j) => x * (j === 0 ? crit : base[j] * (1 - crit) / (1 - base[0] || 1))))));
+    ctx.beginPath(); ctx.arc(xc, Y(bval), 5, 0, 2 * Math.PI);
+    ctx.fillStyle = "#7f6000"; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+
+    const txt = `p₁ = ${fmt(crit, 3)}: ${sh[R.best.bayes[0]]} → ${sh[R.bayesRival]}`;
+    ctx.font = "600 11px 'Segoe UI',sans-serif";
+    const tw = ctx.measureText(txt).width;
+    let tx = xc + 8;
+    if (tx + tw + 10 > padL + pw) tx = xc - tw - 14;
+    ctx.fillStyle = "rgba(255,251,235,.94)"; ctx.strokeStyle = "#e0cf9a"; ctx.lineWidth = 1;
+    roundRect(ctx, tx - 6, padT - 17, tw + 12, 19, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#7f6000"; ctx.textAlign = "left"; ctx.fillText(txt, tx, padT - 4);
+  }
+}
+
+function drawAll() {
+  if (!R) return;
+  drawRadar();
+  drawHurwicz();
+  drawBars();
+  drawBayes();
+}
+
+/* ---------------- Пересчёт и перерисовка ---------------- */
+function recalc() {
+  R = compute();
+  R.alpha = state.alpha;
+  renderCards();
+  renderResultTable();
+  renderRegret();
+  renderConclusion();
+  drawAll();
+}
+
+function render() {
+  R = compute();
+  R.alpha = state.alpha;
+  renderCards();
+  renderResultTable();
+  renderRegret();
+  renderConclusion();
+  drawAll();
+}
+
+/* ---------------- Инициализация ---------------- */
+function loadPreset(name, withAlpha = true) {
+  const ps = PRESETS[name];
+  state.names = ps.names.slice();
+  state.a = ps.a.map(r => r.slice());
+  state.p = ps.p.slice();
+  if (withAlpha) {
+    state.alpha = ps.alpha;
+    document.getElementById("alpha").value = String(ps.alpha);
+    document.getElementById("alphaVal").textContent = fmt(ps.alpha, 2);
+  }
+  buildInputs();
+  recalc();
+}
+
+function init() {
+  const saved = localStorage.getItem("chkt_state_v1");
+  let presetName = "demo";
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      if (s && s.a && s.a.length === 4) {
+        state.names = s.names; state.a = s.a; state.p = s.p; state.alpha = s.alpha;
+        document.getElementById("alpha").value = String(s.alpha);
+        document.getElementById("alphaVal").textContent = fmt(s.alpha, 2);
+        buildInputs();
+        recalc();
+        presetName = s.preset || "demo";
+        document.getElementById("preset").value = presetName;
+      } else { loadPreset("demo"); }
+    } catch (e) { loadPreset("demo"); }
+  } else {
+    loadPreset("demo");
+  }
+
+  document.getElementById("preset").addEventListener("change", e => {
+    loadPreset(e.target.value);
+    save();
+  });
+  document.getElementById("btnReset").addEventListener("click", () => {
+    document.getElementById("preset").value = "demo";
+    loadPreset("demo");
+    save();
+  });
+  document.getElementById("btnPrint").addEventListener("click", () => window.print());
+  const al = document.getElementById("alpha");
+  al.addEventListener("input", () => {
+    state.alpha = parseFloat(al.value);
+    document.getElementById("alphaVal").textContent = fmt(state.alpha, 2);
+    recalc();
+    save();
+  });
+  document.getElementById("critSelect").addEventListener("change", () => { drawBars(); save(); });
+
+  // Сохранение и перерисовка
+  document.getElementById("inputTable").addEventListener("input", save);
+  let rt = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(rt);
+    rt = setTimeout(drawAll, 120);
+  });
+  drawAll();
+}
+
+function save() {
+  try {
+    localStorage.setItem("chkt_state_v1", JSON.stringify({
+      names: state.names, a: state.a, p: state.p, alpha: state.alpha,
+      preset: document.getElementById("preset").value,
+      crit: document.getElementById("critSelect").value
+    }));
+  } catch (e) { /* localStorage может быть недоступен — не критично */ }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // селектор критериев для столбчатой диаграммы
+  const sel = document.getElementById("critSelect");
+  [["wald", "Вальда (максимин)"], ["laplace", "Лапласа"], ["bayes", "Байеса"],
+   ["savage", "Сэвиджа (минимум сожаления)"], ["hurwicz", "Гурвица"], ["comp", "Взвешенная (компромисс)"]]
+    .forEach(([k, t]) => {
+      const o = document.createElement("option");
+      o.value = k; o.textContent = t;
+      sel.appendChild(o);
+    });
+  sel.value = "bayes";
+  init();
+});
+</script>
+</body>
+</html>
